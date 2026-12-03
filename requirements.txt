@@ -1,0 +1,9 @@
+# Install torch/torchvision with the build that matches your GPU: https://pytorch.org/get-started/locally/
+torch
+torchvision
+numpy
+matplotlib
+pillow
+scikit-learn
+tqdm
+jupyter
