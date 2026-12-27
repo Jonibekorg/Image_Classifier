@@ -1,5 +1,7 @@
 # Rock, Paper, Scissors — CNN with Transfer Learning
 
+**[Play it live: rock-paper-scissors-cnn.vercel.app](https://rock-paper-scissors-cnn.vercel.app)** with your camera, a photo or a sample hand (source in [`web/`](web/)).
+
 A hand-gesture image classifier built with PyTorch. It fine-tunes a pretrained **ResNet18** (ImageNet weights) on the
 Rock-Paper-Scissors dataset and explains each step in the notebook.
 
@@ -41,5 +43,16 @@ Note: the notebook writes data to `/content/...` (the Colab path). To run it loc
 
 ## Results
 
-Run the notebook to get the test accuracy, classification report and confusion matrix. Add your numbers here.
-The trained weights (`.pth`) are git-ignored because of their size.
+Official test set (372 images, original and mirrored view averaged): **100% accuracy**, with precision and recall
+of 1.000 for all three classes. Early stopping ended training after 6 epochs (1.9 minutes on a Colab GPU).
+
+The test images are computer-generated hands on white, very similar to the training images, so this does not mean
+the model works everywhere. On 90 harder pictures made from nine of the dataset's hands:
+
+| Pictures | Network alone | With the hand finder used in the web demo |
+|---|---|---|
+| Hand fills the picture, six backgrounds | 52 / 54 | 52 / 54 |
+| Small, off-centre hand in a busy picture | 9 / 27 | 27 / 27 |
+| Hand held sideways | 3 / 9 | 9 / 9 |
+
+The trained weights (`.pth`) are git-ignored because of their size; the same weights are in `web/rps-resnet18.onnx`.

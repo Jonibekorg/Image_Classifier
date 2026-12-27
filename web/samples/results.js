@@ -1,0 +1,2 @@
+// Saved answers of the network for the sample hands.
+window.SAMPLES={"rock1":{"best":"rock","p":{"paper":0.102,"rock":0.878,"scissors":0.02}},"paper1":{"best":"paper","p":{"paper":0.953,"rock":0.03,"scissors":0.017}},"scissors1":{"best":"scissors","p":{"paper":0.005,"rock":0.007,"scissors":0.989}},"rock2":{"best":"rock","p":{"paper":0.039,"rock":0.925,"scissors":0.036}},"paper2":{"best":"paper","p":{"paper":0.917,"rock":0.053,"scissors":0.029}},"scissors2":{"best":"scissors","p":{"paper":0.011,"rock":0.005,"scissors":0.984}}};

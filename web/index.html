@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rock, paper, scissors against a neural network</title>
+<meta name="description" content="Show your hand to the camera. A fine-tuned ResNet18 reads it in your browser and the computer plays against you.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--hot:light-dark(#ff6a4d,#c43d22);--ink:#26110d;--bg:light-dark(#fff,#1c1513);--fg:light-dark(#26110d,#f7ece9);--soft:light-dark(#6d5651,#c7b2ac);--rule:light-dark(#eadbd7,#46342f);--track:light-dark(#f7ebe8,#33241f);--teal:light-dark(#00595f,#5cc9cf);--deep:#00474d}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 Rubik,"Segoe UI",sans-serif;overflow-x:clip}
+.in{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}.w{max-width:1120px;margin-inline:auto}
+h1,h2,h3{line-height:1.08;margin:0;font-weight:800;letter-spacing:-.02em;text-wrap:balance}h1{font-size:clamp(28px,4vw,46px)}h2{font-size:clamp(26px,3vw,38px)}h3{font-size:20px}
+p{margin:0;max-width:66ch}a{color:inherit;text-underline-offset:3px}
+button,.btn{font:inherit;font-weight:600;color:inherit;min-height:48px;padding:11px 20px;border:0;border-radius:10px;cursor:pointer;line-height:1.3}button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 6px var(--ink)}
+.arena{background:var(--hot);color:var(--ink);padding-block:26px 30px}
+@media(prefers-color-scheme:dark){.arena{color:#fff}}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 30px;align-items:end}
+.score{font-weight:600;font-variant-numeric:tabular-nums}
+.table{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:18px}
+.side h3{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}.side h3 span{font-weight:500}
+.card{position:relative;aspect-ratio:1;background:#fff;border-radius:16px;overflow:hidden;max-height:44vh;width:100%;display:grid;place-items:center}
+.card>*{width:100%;height:100%;object-fit:contain}.card video,.card canvas{object-fit:cover}.card .flip{transform:scaleX(-1)}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(34px,6vw,76px);font-weight:800;color:#fff;background:#00474d80;text-align:center;line-height:1}
+#think{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(60px,12vw,150px);font-weight:800;color:var(--hot);background:#fff}
+.say{font-size:clamp(24px,3.2vw,38px);font-weight:800;line-height:1.12;letter-spacing:-.02em;margin-top:18px;min-height:1.15em}
+#more{min-height:1.55em;margin-top:4px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.main{background:var(--deep);color:#fff}.main:hover{background:#003338}.alt{background:#fff;color:#26110d;display:inline-grid;place-items:center}.alt:hover{background:#ffe5de}
+.alt input{position:absolute;opacity:0;width:1px;height:1px}.alt:focus-within{outline:3px solid #fff;outline-offset:3px}
+.bar{height:6px;background:#0003;border-radius:3px;overflow:hidden;margin-top:12px;max-width:420px}.bar i{display:block;height:100%;width:0;background:#fff}
+.hands{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}.hands span{width:100%;font-weight:500}
+.hands button{width:72px;height:72px;min-height:0;padding:0;background:#fff;overflow:hidden;border-radius:12px;border:3px solid transparent}.hands button:hover,.hands button[aria-pressed=true]{border-color:var(--deep)}.hands img{width:100%;height:100%;object-fit:cover;display:block}
+section{padding-block:clamp(36px,5vw,68px)}section+section{border-top:1px solid var(--rule)}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px 60px;align-items:start}.two p{margin-top:12px;color:var(--soft)}
+.saw{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:26px;align-items:center}.saw img{width:100%;aspect-ratio:1;border:1px solid var(--rule);border-radius:12px;background:#fff;display:block}
+.p{display:grid;gap:12px}.p div>div{display:flex;justify-content:space-between}.p b{font-weight:600}.tr{height:22px;background:var(--track);margin-top:4px;border-radius:5px;overflow:hidden}.tr i{display:block;height:100%;background:var(--soft)}.top .tr i{background:var(--teal)}
+.cmp{display:grid;gap:22px}.cmp h3{font-size:17px;font-weight:600;letter-spacing:0}.cmp .r{display:grid;grid-template-columns:120px minmax(0,1fr) 74px;gap:12px;align-items:center;margin-top:7px;font-size:15px}.cmp .r .tr{margin:0}.cmp .r b{text-align:right;font-variant-numeric:tabular-nums}.cmp .r+.r .tr i{background:var(--teal)}
+footer{background:var(--deep);color:#e9f6f6;padding-block:28px;font-size:15px}footer p+p{margin-top:8px}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}.table{gap:10px}}
+@media(max-width:480px){.saw{grid-template-columns:110px minmax(0,1fr);gap:16px}.cmp .r{grid-template-columns:92px minmax(0,1fr) 66px;gap:8px}.side h3{font-size:16px}.acts>*{flex:1 1 46%}.hands button{width:calc((100% - 40px)/6);height:auto;aspect-ratio:1}}
+</style>
+</head>
+<body>
+<main>
+<div class="arena in"><div class="w">
+  <div class="head"><h1>Rock, paper, scissors against a neural network</h1><div class="score" id="score">You 0, computer 0</div></div>
+  <div class="table">
+    <div class="side"><h3>You <span id="yn"></span></h3><div class="card" id="you"><img id="shot" alt=""><video id="video" class="flip" muted playsinline hidden></video><div id="count" hidden></div></div></div>
+    <div class="side"><h3>Computer <span id="cn"></span></h3><div class="card"><img id="cpu" class="flip" alt=""><div id="think" hidden>?</div></div></div>
+  </div>
+  <div class="say" id="say" role="status"></div><p id="more"></p>
+  <div class="bar" id="bar" hidden><i></i></div>
+  <div class="acts"><button class="main" id="cam">Play with your camera</button><label class="btn alt">Use a photo of a hand<input type="file" id="file" accept="image/*"></label><button class="alt" id="stop" hidden>Turn camera off</button></div>
+  <div class="hands" id="hands" role="group" aria-label="Sample hands"><span>No camera? Play one of these hands.</span></div>
+</div></div>
+
+<section class="in"><div class="w two">
+  <div><h2>What the network saw</h2><p>First a hand finder locates 21 points on your hand. Everything outside the hand is painted white and the hand is turned upright. Only then does the network decide.</p><p>Your picture is read in your browser and never leaves your device.</p></div>
+  <div class="saw"><img id="view" alt="The hand, cut out on white"><div class="p" id="p"></div></div>
+</div></section>
+
+<section class="in"><div class="w two">
+  <div><h2>Perfect in the lab, lost in a busy picture</h2><p>The network got all 372 official test pictures right. But those are computer-drawn hands in front of white, much like the 2,016 it learned from.</p><p>So it was tested again on 90 harder pictures, made by placing nine of those hands on new backgrounds. A small hand in a busy picture broke it: 9 of 27, no better than guessing. Adding the hand finder fixed that without training again.</p><p>These are still drawn hands. Real ones, with rings, sleeves or poor light, will be harder.</p></div>
+  <div class="cmp" id="cmp"></div>
+</div></section>
+
+<section class="in"><div class="w two">
+  <div><h2>How it was trained</h2></div>
+  <div><p style="margin-top:0">It starts from ResNet18, a network that already knows everyday photos. Its early layers stayed fixed. The last two blocks and a new three-way output learned the gestures from 2,016 pictures, in under two minutes on a GPU.</p><p>Small random turns, shifts and colour changes kept it from memorising single pictures. Each hand is read twice, once mirrored, and the two answers are averaged.</p></div>
+</div></section>
+</main>
+<footer class="in"><div class="w"><p>Built by Jonibek Ergashev with PyTorch, ONNX Runtime Web and MediaPipe Hands. <a href="https://github.com/Jonibekorg/Image_Classifier">Code and notebook on GitHub</a></p><p>Hands: Rock Paper Scissors dataset by Laurence Moroney. The sample hands are from its training pictures, so your own hand is the real test.</p></div></footer>
+<script src="samples/results.js"></script>
+<script src="classifier.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),CAP={rock:'Rock',paper:'Paper',scissors:'Scissors'},BEATS={rock:'scissors',paper:'rock',scissors:'paper'},K=Object.keys(BEATS);
+const HANDS=['rock1','paper1','scissors1','rock2','paper2','scissors2'];
+let stream=null,job=0,me=0,pc=0,busy=false;
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),say=(a,b='')=>{$('say').textContent=a;$('more').textContent=b};
+$('hands').insertAdjacentHTML('beforeend',HANDS.map(h=>`<button data-h="${h}" aria-pressed="false"><img src="samples/${h}.jpg" alt="${CAP[h.slice(0,-1)]} hand"></button>`).join(''));
+function probs(r){$('p').innerHTML=[...K].sort((a,b)=>r.p[b]-r.p[a]).map((k,i)=>`<div class="${i?'':'top'}"><div><b>${CAP[k]}</b><span>${Math.round(r.p[k]*100)}%</span></div><div class="tr"><i style="width:${r.p[k]*100}%"></i></div></div>`).join('')}
+const card=(el,name)=>{el.src=`samples/${name}1.jpg`;el.alt=CAP[name]+' hand'};
+function lock(on){busy=on;for(const b of document.querySelectorAll('#hands button,#cam,#file'))b.disabled=on}
+function thinking(on){$('think').hidden=!on;if(on){$('cn').textContent='';$('yn').textContent=''}}
+function finish(r,cpu,counts=true){
+  probs(r);$('view').src=r.view.toDataURL?r.view.toDataURL():r.view;
+  $('yn').textContent=CAP[r.best];thinking(false);$('yn').textContent=CAP[r.best];
+  const sure=r.p[r.best]>=.5;
+  if(!sure){$('cn').textContent='';$('think').hidden=false;return say('Not sure what that is',`It looks most like ${r.best}, but only ${Math.round(r.p[r.best]*100)}%. This round doesn't count. Spread your fingers and try again.`)}
+  card($('cpu'),cpu);$('cn').textContent=CAP[cpu];
+  const win=BEATS[r.best]===cpu,draw=r.best===cpu;if(counts){me+=win;pc+=!win&&!draw}
+  $('score').textContent=`You ${me}, computer ${pc}`;
+  const [a,b]=win?[r.best,cpu]:[cpu,r.best];
+  say(draw?`Both ${r.best}. A draw.`:`${CAP[a]} ${a==='scissors'?'beat':'beats'} ${b}. You ${win?'win':'lose'}.`,counts?`It is ${Math.round(r.p[r.best]*100)}% sure you showed ${r.best}.`:'A saved round to show how it works. Play your own below.');
+}
+async function model(){
+  const tick=(f,n)=>{$('bar').hidden=false;$('bar').firstChild.style.width=f*100+'%';say('Getting the network ready',`${(n/1e6).toFixed(0)} of 52 MB. This happens once.`)};
+  await Classifier.load(tick);$('bar').hidden=true;
+}
+const fail=e=>{console.error(e);$('bar').hidden=true;thinking(false);say('The network could not load','Check your connection and try again.')};
+async function round(canvas,video){
+  const cpu=K[Math.random()*3|0];thinking(true);
+  $('shot').src=canvas.toDataURL('image/jpeg',.9);$('shot').alt='Your hand';$('shot').hidden=false;$('video').hidden=true;
+  say('Reading your hand');await wait(30);
+  const r=await Classifier.classify(canvas,video);
+  if(!r){$('think').hidden=true;return say('No hand found','Hold one hand up in good light, with all of it in the picture, and try again.')}
+  finish(r,cpu);
+}
+function square(src,w,h){const s=Math.min(w,h),c=Object.assign(document.createElement('canvas'),{width:Math.min(s,640),height:Math.min(s,640)});c.getContext('2d').drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,c.width,c.height);return c}
+async function photo(src,w,h,whole){
+  if(busy)return;off();lock(true);
+  try{const z=Math.min(1,900/Math.max(w,h)),c=Object.assign(document.createElement('canvas'),{width:w*z,height:h*z});c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+    $('shot').src=c.toDataURL('image/jpeg',.9);$('shot').hidden=false;await model();await round(c)}catch(e){fail(e)}lock(false);
+}
+$('hands').onclick=async e=>{const b=e.target.closest('button');if(!b||busy)return;for(const x of $('hands').querySelectorAll('button'))x.setAttribute('aria-pressed',x===b);const i=new Image();i.src=`samples/${b.dataset.h}.jpg`;await i.decode();photo(i,i.naturalWidth,i.naturalHeight)};
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let i;try{i=await createImageBitmap(f,{imageOrientation:'from-image'})}catch{return say('That file is not a photo','Use a JPG, PNG or WebP picture of a hand.')}photo(i,i.width,i.height)};
+function off(){if(stream){for(const t of stream.getTracks())t.stop();stream=null}$('video').hidden=true;$('shot').hidden=false;$('stop').hidden=true;$('count').hidden=true;$('cam').textContent='Play with your camera'}
+$('stop').onclick=()=>{job++;off();lock(false);say('Camera off','Your score stays.')};
+$('cam').onclick=async()=>{
+  if(busy)return;const id=++job;
+  if(!stream){
+    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960}}})}
+    catch(e){return say(e.name==='NotFoundError'?'No camera found on this device':'The camera is not available','Use a photo of a hand or one of the samples instead.')}
+  }
+  lock(true);const v=$('video');
+  try{
+    v.srcObject=stream;v.hidden=false;$('shot').hidden=true;$('stop').hidden=false;thinking(true);await v.play();await model();if(id!==job)return;
+    say('Get your hand ready','Show it on "Shoot!", with your whole hand in the picture.');$('count').hidden=false;
+    for(const t of ['Rock','Paper','Scissors','Shoot!']){$('count').textContent=t;await wait(t==='Shoot!'?450:750);if(id!==job)return}
+    $('count').hidden=true;const c=square(v,v.videoWidth,v.videoHeight);
+    const m=Object.assign(document.createElement('canvas'),{width:c.width,height:c.height}),g=m.getContext('2d');g.translate(m.width,0);g.scale(-1,1);g.drawImage(c,0,0);
+    await round(m);$('cam').textContent='Play again';
+  }catch(e){if(id===job)fail(e)}
+  if(id===job)lock(false);
+};
+$('cmp').innerHTML=[['Hand fills the picture, new backgrounds',52,52,54],['Small hand in a busy picture',9,27,27],['Hand held sideways',3,9,9]].map(([t,a,b,n])=>`<div><h3>${t}</h3>${[['Network alone',a],['With finder',b]].map(([l,v])=>`<div class="r"><span>${l}</span><div class="tr"><i style="width:${v/n*100}%"></i></div><b>${v} of ${n}</b></div>`).join('')}</div>`).join('');
+const S=window.SAMPLES;if(S){$('shot').src='samples/paper2.jpg';$('shot').alt='Paper hand';finish({...S.paper2,view:'samples/view.jpg'},'rock',false)}
+}
+</script>
+</body>
+</html>
